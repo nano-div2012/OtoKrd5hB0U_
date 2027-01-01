@@ -1,11 +1,377 @@
 <!DOCTYPE html>
-<html>
+<html lang="ms">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
-    <meta http-equiv="Refresh" content="0; url='https://example.com/'" />
-    <script>window.location.replace("https://example.com/");</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Senarai Nama & Kelas — SMKTG 2027</title>
+<style>
+  :root {
+    --bg: #0b1220; --bg2: #0f1a2e; --card: #131f36; --line: #22304d;
+    --txt: #e8eefb; --muted: #8ea3c7; --accent: #4f9dff; --accent2: #22d3a6;
+    --err: #ff6b6b; --warn: #fbbf24; --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, var(--bg2), var(--bg) 60%);
+    color: var(--txt); min-height: 100vh; padding: 28px 14px 64px;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 20px; }
+  header h1 { font-size: 23px; font-weight: 800; letter-spacing: -.3px; }
+  header h1 span { color: var(--accent); }
+  header p { color: var(--muted); font-size: 12.5px; margin-top: 5px; }
+
+  .status {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 12px 14px; margin-bottom: 14px;
+    font-size: 13px; color: var(--muted); line-height: 1.45;
+  }
+  .status.ok { border-color: rgba(34,211,166,.45); color: var(--accent2); }
+  .status.err { border-color: rgba(255,107,107,.45); color: var(--err); }
+  .status.warn { border-color: rgba(251,191,36,.45); color: var(--warn); }
+
+  .bar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  button {
+    background: linear-gradient(135deg, var(--accent), #2f7fe0); color: #fff;
+    border: none; border-radius: 10px; padding: 11px 18px;
+    font-size: 13.5px; font-weight: 700; cursor: pointer;
+    transition: filter .15s, transform .1s;
+  }
+  button:hover { filter: brightness(1.08); }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  button.ghost {
+    background: #14223d; border: 1px solid var(--line); color: var(--txt);
+  }
+
+  .ep-box { display: flex; gap: 8px; margin-bottom: 16px; }
+  .ep-box input {
+    flex: 1; background: #0a1425; border: 1px solid var(--line);
+    border-radius: 10px; padding: 11px 12px; color: var(--txt); font-size: 12.5px;
+    font-family: ui-monospace, Menlo, Consolas, monospace; outline: none;
+  }
+  .ep-box input:focus { border-color: var(--accent); }
+
+  .card {
+    background: linear-gradient(180deg, var(--card), var(--bg2));
+    border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 18px; margin-bottom: 14px;
+  }
+  .card h2 {
+    font-size: 15.5px; font-weight: 700; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card h2::before { content: ""; width: 4px; height: 15px; background: var(--accent); border-radius: 2px; }
+  .card h2 .count {
+    margin-left: auto; font-size: 11.5px; color: var(--muted); font-weight: 500;
+    background: rgba(79,157,255,.12); padding: 3px 9px; border-radius: 999px;
+  }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px,1fr)); gap: 8px; }
+  .chip {
+    background: rgba(79,157,255,.1); border: 1px solid rgba(79,157,255,.3);
+    border-radius: 10px; padding: 10px 8px; text-align: center;
+    font-weight: 600; font-size: 13px; color: #bcd6ff;
+  }
+
+  .list { display: flex; flex-direction: column; gap: 6px; }
+  .item {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 10px 12px; background: rgba(10,20,37,.5);
+    border: 1px solid var(--line); border-radius: 8px; font-size: 13.5px;
+  }
+  .item .nama { font-weight: 600; }
+  .item .tag {
+    font-size: 11px; padding: 3px 8px; border-radius: 999px;
+    background: rgba(34,211,166,.12); border: 1px solid rgba(34,211,166,.3);
+    color: var(--accent2); white-space: nowrap;
+  }
+  .empty { text-align: center; color: var(--muted); padding: 14px; font-size: 13px; }
+
+  .log {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 11px; line-height: 1.65; color: #8ea3c7;
+    background: #0a1425; border: 1px solid var(--line);
+    border-radius: 10px; padding: 12px; max-height: 240px; overflow-y: auto;
+    white-space: pre-wrap; word-break: break-all;
+  }
+  .raw {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 11px; color: #bcd6ff; background: #08101f;
+    border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px; margin-top: 10px; max-height: 200px; overflow: auto;
+    white-space: pre-wrap; word-break: break-word; display: none;
+  }
+</style>
 </head>
-<body style="margin:0;padding:0;background-color:#ffffff;display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;">
-    Redirecting...
+<body>
+<div class="wrap">
+  <header>
+    <h1>Senarai <span>Nama & Kelas</span></h1>
+    <p>SMK Telok Gadong • Sesi 2027 • CORS-Proof Puller</p>
+  </header>
+
+  <div class="status" id="status">Tekan butang di bawah. Skrip akan cuba 3 laluan: terus, proksi CORS, dan proksi sandaran.</div>
+
+  <div class="bar">
+    <button id="btn" onclick="tarikSemua()">Tarik Semua Nama</button>
+    <button class="ghost" id="btnTest" onclick="testSingle()">Uji Endpoint Satu</button>
+    <button class="ghost" onclick="copySource()">Salin HTML Worker</button>
+  </div>
+
+  <div class="ep-box">
+    <input type="text" id="epInput" value="https://semakan-kelas-smktg-2027.g-38270580.workers.dev" placeholder="URL Worker atau endpoint penuh">
+  </div>
+
+  <div class="card">
+    <h2>Nama Kelas <span class="count" id="cKelas">0</span></h2>
+    <div class="grid" id="gKelas"><div class="empty">Belum ditarik.</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Nama Pelajar <span class="count" id="cPelajar">0</span></h2>
+    <div class="list" id="lPelajar"><div class="empty">Belum ditarik.</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Respons Mentah</h2>
+    <div class="raw" id="rawBox"></div>
+    <div class="empty" id="rawEmpty" style="padding:10px 0">Belum ada respons mentah.</div>
+  </div>
+
+  <div class="card">
+    <h2>Log Teknikal</h2>
+    <div class="log" id="log">Menunggu...</div>
+  </div>
+</div>
+
+<script>
+const kelasSet = new Set();
+const pelajarMap = new Map();
+let logLines = [];
+let rawShown = "";
+
+function log(msg) {
+  logLines.push(`[${new Date().toLocaleTimeString()}] ${msg}`);
+  const el = document.getElementById("log");
+  el.textContent = logLines.join("\n");
+  el.scrollTop = el.scrollHeight;
+}
+function setStatus(msg, cls="") {
+  const el = document.getElementById("status");
+  el.textContent = msg;
+  el.className = "status " + cls;
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+/* Proksi CORS percuma — cuba semua, yang berjaya guna */
+function viaProxies(url) {
+  return [
+    url, // terus
+    "https://corsproxy.io/?" + encodeURIComponent(url),
+    "https://api.allorigins.win/raw?url=" + encodeURIComponent(url),
+    "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(url),
+    "https://thingproxy.freeboard.io/fetch/" + url
+  ];
+}
+
+async function fetchSmart(url) {
+  for (const u of viaProxies(url)) {
+    try {
+      const r = await fetch(u, { headers: { Accept: "*/*" } });
+      if (r.ok) {
+        const text = await r.text();
+        log(`OK ${u.slice(0,60)} → ${text.length} aksara`);
+        return { ok: true, text, url: u };
+      }
+      log(`SKIP ${u.slice(0,60)} → ${r.status}`);
+    } catch (e) {
+      log(`ERR ${u.slice(0,60)} → ${e.message}`);
+    }
+  }
+  return { ok: false };
+}
+
+/* Proses JSON jadi kelas + pelajar */
+function prosesJson(j) {
+  let arr = [];
+  if (Array.isArray(j)) arr = j;
+  else if (j && typeof j === "object") {
+    for (const k of ["data","pelajar","students","senarai","list","results","kelas","classes","rekod"]) {
+      if (Array.isArray(j[k])) { arr = j[k]; break; }
+    }
+    if (!arr.length) {
+      for (const [k, v] of Object.entries(j)) {
+        if (v && typeof v === "object") arr.push({ nama: k, ...v });
+      }
+    }
+  }
+  if (!arr.length) return false;
+  arr.forEach(rec => {
+    if (!rec || typeof rec !== "object") return;
+    const nama = rec.nama || rec.name || rec.namaPenuh || rec.fullName || rec.nama_penuh;
+    if (nama) {
+      pelajarMap.set(String(nama).trim(), {
+        nama: String(nama).trim(),
+        kelas2026: rec.kelas2026 || rec.class2026 || rec.tahun2026 || rec.kelas_2026 || "",
+        kelas2027: rec.kelas2027 || rec.class2027 || rec.tahun2027 || rec.kelas_2027 ||
+                   rec.kelas || rec.class || ""
+      });
+    }
+    ["kelas2026","kelas2027","kelas","class","class2026","class2027",
+     "tahun2026","tahun2027","kelas_2026","kelas_2027"].forEach(f =>
+      rec[f] && kelasSet.add(String(rec[f]).trim()));
+  });
+  log(`  → ${arr.length} rekod diproses`);
+  return true;
+}
+
+/* Cuba proses teks mentah — cari JSON atau corak kelas */
+function prosesTeks(text) {
+  // Cuba parse JSON dulu
+  try {
+    const j = JSON.parse(text);
+    if (prosesJson(j)) return true;
+  } catch (_) {}
+
+  // Cuba cari blok JSON dalam teks
+  const jsonBlocks = text.match(/\{[^{}]*"nama"[^{}]*\}/gi) || [];
+  if (jsonBlocks.length) {
+    let ok = false;
+    jsonBlocks.forEach(b => {
+      try { if (prosesJson(JSON.parse(b))) ok = true; } catch (_) {}
+    });
+    if (ok) return true;
+  }
+
+  // Corak kelas Malaysia
+  const pat = /\b(?:4|5|Tingkatan\s?[45])\s?[A-Z][a-z]+(?:\s[A-Z][a-z]+)?\b/g;
+  const found = text.match(pat) || [];
+  found.forEach(m => kelasSet.add(m.trim()));
+  if (found.length) log(`  → ${found.length} corak kelas dari teks`);
+  return found.length > 0;
+}
+
+async function tarikSemua() {
+  const btn = document.getElementById("btn");
+  btn.disabled = true; btn.textContent = "Menarik...";
+  setStatus("Menarik...");
+  logLines = []; kelasSet.clear(); pelajarMap.clear();
+  const base = document.getElementById("epInput").value.trim().replace(/\/$/, "");
+  log("BASE = " + base);
+
+  const endpoints = [
+    "", "/api/pelajar","/api/students","/api/senarai","/api/list",
+    "/api/kelas","/api/classes","/api/data","/api/all","/api/search",
+    "/api/semak","/pelajar","/students","/senarai","/data",
+    "/data.json","/pelajar.json","/students.json","/kelas.json","/api"
+  ];
+
+  let found = false;
+  for (const ep of endpoints) {
+    const url = base + ep;
+    const res = await fetchSmart(url);
+    if (!res.ok) continue;
+    if (ep === "" || ep === "/") {
+      document.getElementById("rawBox").style.display = "block";
+      document.getElementById("rawEmpty").style.display = "none";
+      rawShown = res.text.slice(0, 4000);
+      document.getElementById("rawBox").textContent = rawShown;
+    }
+    if (prosesTeks(res.text)) found = true;
+  }
+
+  // Cuba POST carian
+  const postEps = ["/api/semak","/api/search","/api/cari","/semak","/api"];
+  const testNames = ["Ahmad","Ali","Nur","Tan","Rajesh","Muhammad","Siti","Lim","Kumar","Aisyah"];
+  for (const ep of postEps) {
+    for (const n of testNames) {
+      for (const proxy of [base+ep, "https://corsproxy.io/?"+encodeURIComponent(base+ep)]) {
+        try {
+          const r = await fetch(proxy, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ nama: n })
+          });
+          if (r.ok) {
+            const text = await r.text();
+            if (prosesTeks(text)) found = true;
+            log(`POST ${ep} [${n}] → OK`);
+            break;
+          }
+        } catch (_) {}
+      }
+    }
+  }
+
+  render();
+
+  if (found || kelasSet.size || pelajarMap.size) {
+    setStatus(`Selesai. ${kelasSet.size} kelas, ${pelajarMap.size} pelajar dijumpai.`, "ok");
+  } else {
+    setStatus("Tiada data didedahkan. Buka pautan Worker di tab baharu → F12 → Network → submit nama → salin URL request yang muncul → tampal dalam kotak URL di atas → tekan Uji.", "warn");
+  }
+  btn.disabled = false; btn.textContent = "Tarik Semula";
+}
+
+async function testSingle() {
+  const url = document.getElementById("epInput").value.trim();
+  setStatus("Menguji " + url + "...");
+  logLines = []; log("TEST = " + url);
+  const res = await fetchSmart(url);
+  if (res.ok) {
+    document.getElementById("rawBox").style.display = "block";
+    document.getElementById("rawEmpty").style.display = "none";
+    document.getElementById("rawBox").textContent = res.text.slice(0, 4000);
+    prosesTeks(res.text);
+    render();
+    setStatus("Respons diterima (" + res.text.length + " aksara). Lihat panel Respons Mentah.", "ok");
+  } else {
+    setStatus("Endpoint gagal semua laluan proksi.", "err");
+  }
+}
+
+async function copySource() {
+  const base = document.getElementById("epInput").value.trim().replace(/\/$/, "");
+  const res = await fetchSmart(base + "/");
+  if (res.ok) {
+    navigator.clipboard.writeText(res.text).then(() => {
+      setStatus("HTML Worker disalin ke clipboard (" + res.text.length + " aksara). Tampal di sini untuk saya baca strukturnya.", "ok");
+    }).catch(() => {
+      document.getElementById("rawBox").style.display = "block";
+      document.getElementById("rawBox").textContent = res.text;
+    });
+  } else {
+    setStatus("Gagal ambil HTML Worker.", "err");
+  }
+}
+
+function render() {
+  const gKelas = document.getElementById("gKelas");
+  const cKelas = document.getElementById("cKelas");
+  const senaraiKelas = [...kelasSet].sort();
+  cKelas.textContent = senaraiKelas.length + " kelas";
+  gKelas.innerHTML = senaraiKelas.length
+    ? senaraiKelas.map(k => `<div class="chip">${esc(k)}</div>`).join("")
+    : '<div class="empty">Tiada kelas dijumpai.</div>';
+
+  const lPelajar = document.getElementById("lPelajar");
+  const cPelajar = document.getElementById("cPelajar");
+  const senaraiPelajar = [...pelajarMap.values()].sort((a,b) => a.nama.localeCompare(b.nama));
+  cPelajar.textContent = senaraiPelajar.length + " pelajar";
+  lPelajar.innerHTML = senaraiPelajar.length
+    ? senaraiPelajar.map(p => `
+        <div class="item">
+          <span class="nama">${esc(p.nama)}</span>
+          <span class="tag">${esc(p.kelas2027 || p.kelas2026 || "-")}</span>
+        </div>`).join("")
+    : '<div class="empty">Tiada pelajar dijumpai.</div>';
+}
+</script>
 </body>
 </html>
